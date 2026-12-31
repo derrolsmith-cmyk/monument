@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 
-const APP_VERSION = "v0.3.0";
+const APP_VERSION = "v0.4.0";
 
 type Piece = { name: string; glyph: string; className: string; stability: number; harmony: number; tag: string };
 type Level = { number: number; name: string; subtitle: string; objective: string; height: number; stability: number; harmony: number; reward: number; sky: string; hint: string; starter: number[] };
+type BuildSnapshot = { placed: number[]; rotation: number; selected: number };
 
 const pieces: Piece[] = [
   { name: "Arch", glyph: "⌒", className: "arch", stability: 9, harmony: 5, tag: "ANCHOR" },
@@ -37,6 +38,8 @@ export default function Home() {
   const [message, setMessage] = useState("Choose a piece to continue the ascent.");
   const [completed, setCompleted] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [history, setHistory] = useState<BuildSnapshot[]>([]);
+  const [future, setFuture] = useState<BuildSnapshot[]>([]);
   const level = levels[levelIndex];
   const activePiece = pieces[selected];
   const tower = useMemo(() => [...placed].reverse(), [placed]);
@@ -47,25 +50,56 @@ export default function Home() {
   const score = Math.round(stability * 4 + harmony * 3 + height * 24 + (completed ? level.reward : 0));
   const canPlace = height < level.height && !completed;
 
+  function commitBuild(nextPlaced: number[], nextRotation = rotation) {
+    setHistory((current) => [...current, { placed: [...placed], rotation, selected }].slice(-40));
+    setFuture([]);
+    setPlaced(nextPlaced);
+    setRotation(nextRotation);
+  }
+
+  function undo() {
+    const previous = history.at(-1);
+    if (!previous) { setMessage("There is nothing to undo yet."); return; }
+    setFuture((current) => [{ placed: [...placed], rotation, selected }, ...current]);
+    setHistory((current) => current.slice(0, -1));
+    setPlaced(previous.placed); setRotation(previous.rotation); setSelected(previous.selected); setCompleted(false);
+    setMessage("Last architectural move undone.");
+  }
+
+  function redo() {
+    const next = future[0];
+    if (!next) { setMessage("There is nothing to redo yet."); return; }
+    setHistory((current) => [...current, { placed: [...placed], rotation, selected }]);
+    setFuture((current) => current.slice(1));
+    setPlaced(next.placed); setRotation(next.rotation); setSelected(next.selected); setCompleted(false);
+    setMessage("Architectural move restored.");
+  }
+
   function selectLevel(index: number) {
     if (index >= unlocked) return;
     setView("build");
-    setLevelIndex(index); setPlaced(levels[index].starter); setSelected(0); setCompleted(false); setRotation(0);
+    setLevelIndex(index); setPlaced(levels[index].starter); setSelected(0); setCompleted(false); setRotation(0); setHistory([]); setFuture([]);
     setMessage(`Level ${index + 1} ready. ${levels[index].hint}`);
   }
 
   function addPiece() {
     if (!canPlace) { setMessage(completed ? "This skyline is complete. Choose the next trial when you are ready." : "The build zone is full. Tune the silhouette or claim your score."); return; }
-    const nextPlaced = [...placed, selected]; setPlaced(nextPlaced);
+    const nextPlaced = [...placed, selected]; commitBuild(nextPlaced);
     const nextHeight = nextPlaced.length + 2;
-    const nextStability = Math.min(99, 52 + nextPlaced.reduce((sum, index) => sum + pieces[index].stability, 0) + Math.max(0, 3 - Math.abs(rotation) / 20));
-    const nextHarmony = Math.min(99, 47 + nextPlaced.reduce((sum, index) => sum + pieces[index].harmony, 0) + (new Set(nextPlaced).size - 1) * 2);
-    if (nextHeight >= level.height && nextStability >= level.stability && nextHarmony >= level.harmony) { setCompleted(true); setUnlocked((current) => Math.max(current, Math.min(levels.length, levelIndex + 2))); setMessage(`Trial complete. The ${level.name} skyline is ready for the archive.`); }
-    else if (nextHeight >= level.height) setMessage(`The summit is close, but the monument needs ${Math.max(0, level.stability - nextStability)} more stability and ${Math.max(0, level.harmony - nextHarmony)} more harmony.`);
+    if (nextHeight >= level.height) setMessage("The monument has reached the summit. Review the silhouette, then submit the build.");
     else setMessage(`${activePiece.name} placed. ${level.height - nextHeight} tiers remain before the summit.`);
   }
 
-  function reset() { setPlaced([]); setCompleted(false); setRotation(0); setMessage(`The ${level.name} platform is empty. Choose your first form.`); }
+  function removeLast() { if (!placed.length) { setMessage("The platform is already empty."); return; } commitBuild(placed.slice(0, -1)); setCompleted(false); setMessage("The top piece was removed. Rebuild the crown."); }
+  function replaceLast() { if (!placed.length) { setMessage("Place a piece before replacing the crown."); return; } const next = [...placed]; next[next.length - 1] = selected; commitBuild(next); setCompleted(false); setMessage(`${activePiece.name} now crowns the monument.`); }
+  function submitBuild() {
+    if (!placed.length) { setMessage("Your platform is empty. Place at least one form before submitting."); return; }
+    if (height < level.height) { setMessage(`Add ${level.height - height} more tier${level.height - height === 1 ? "" : "s"} before submitting this trial.`); return; }
+    if (stability < level.stability || harmony < level.harmony) { setMessage(`Tune the build before submitting: you need ${Math.max(0, level.stability - stability)} more stability and ${Math.max(0, level.harmony - harmony)} more harmony.`); return; }
+    setCompleted(true); setUnlocked((current) => Math.max(current, Math.min(levels.length, levelIndex + 2))); setMessage(`Trial complete. The ${level.name} skyline is ready for the archive.`);
+  }
+  function nextLevel() { if (levelIndex + 1 < unlocked) selectLevel(levelIndex + 1); else setMessage("Submit this build to unlock the next skyline trial."); }
+  function reset() { commitBuild([]); setCompleted(false); setHistory([]); setFuture([]); setMessage(`The ${level.name} platform is empty. Choose your first form.`); }
   function rotate(delta: number) { setRotation((current) => Math.max(-30, Math.min(30, current + delta))); setMessage(delta > 0 ? "Platform rotated east. Find the cleanest skyline." : "Platform rotated west. A new silhouette emerges."); }
 
   if (view === "title") return <TitleScreen onStart={() => setView("build")} onLeaderboard={() => setView("leaderboard")} />;
@@ -83,7 +117,8 @@ export default function Home() {
         <aside className="stats-panel glass-panel"><div className="eyebrow">MONUMENT HEALTH</div><Stat icon="♎" label="STABILITY" value={stability} target={level.stability} tone="blue" /><Stat icon="❋" label="HARMONY" value={harmony} target={level.harmony} tone="gold" /><div className="progress-block"><div><span>ASCENT PROGRESS</span><strong>{progress}%</strong></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{height} of {level.height} tiers</small></div><div className="divider" /><div className="eyebrow">BUILD MATERIALS</div><div className="materials"><span><b className="material-dot stone" />Marble <strong>{18 - placed.length}</strong></span><span><b className="material-dot light" />Starlight <strong>{String(6 + levelIndex).padStart(2, "0")}</strong></span><span><b className="material-dot moss" />Verdant <strong>{9 + Math.floor(levelIndex / 2)}</strong></span></div><div className="wind-readout"><span>WIND PRESSURE</span><strong>{levelIndex > 5 ? "RISING" : "LOW"} <i>↘</i></strong></div></aside>
       </section>
 
-      <section className="builder-dock glass-panel"><div className="dock-heading"><div><div className="eyebrow">ARCHITECT&apos;S TABLE</div><h2>Choose a form</h2></div><div className="selection-readout"><span className="selection-dot" /> {activePiece.name} / {activePiece.tag}</div></div><div className="piece-row">{pieces.map((piece, index) => <button key={piece.name} className={`piece-card ${selected === index ? "selected" : ""}`} onClick={() => setSelected(index)} aria-pressed={selected === index}><span className={`piece-preview ${piece.className}`}><b>{piece.glyph}</b></span><span className="piece-name">{piece.name}</span><small>+{piece.harmony} harmony · +{piece.stability} stability</small></button>)}<button className={`place-button ${!canPlace ? "disabled" : ""}`} onClick={addPiece}><span>{completed ? "LEVEL COMPLETE" : "PLACE PIECE"}</span><b>{completed ? "✓" : "↗"}</b></button></div></section>
+      <section className="edit-toolbar glass-panel"><div className="edit-group"><span className="eyebrow">EDIT BUILD</span><button className="tool-button" onClick={undo} disabled={!history.length}>↶ <span>Undo</span></button><button className="tool-button" onClick={redo} disabled={!future.length}>↷ <span>Redo</span></button></div><div className="edit-group"><button className="tool-button" onClick={removeLast} disabled={!placed.length}>− <span>Remove top</span></button><button className="tool-button" onClick={replaceLast} disabled={!placed.length}>◇ <span>Replace top</span></button></div></section>
+      <section className="builder-dock glass-panel"><div className="dock-heading"><div><div className="eyebrow">ARCHITECT&apos;S TABLE</div><h2>Choose a form</h2></div><div className="selection-readout"><span className="selection-dot" /> {activePiece.name} / {activePiece.tag}</div></div><div className="piece-row">{pieces.map((piece, index) => <button key={piece.name} className={`piece-card ${selected === index ? "selected" : ""}`} onClick={() => setSelected(index)} aria-pressed={selected === index}><span className={`piece-preview ${piece.className}`}><b>{piece.glyph}</b></span><span className="piece-name">{piece.name}</span><small>+{piece.harmony} harmony · +{piece.stability} stability</small></button>)}<button className={`place-button ${!canPlace ? "disabled" : ""}`} onClick={addPiece}><span>{completed ? "LEVEL COMPLETE" : "PLACE PIECE"}</span><b>{completed ? "✓" : "↗"}</b></button></div><button className={`submit-button ${completed ? "submitted" : ""}`} onClick={completed ? nextLevel : submitBuild}><span>{completed ? (levelIndex + 1 < unlocked ? "NEXT LEVEL" : "BUILD ARCHIVED") : "SUBMIT BUILD"}</span><b>{completed ? "✓" : "↑"}</b></button></section>
       <footer className="footer"><span>MONUMENT / A BUILDING CHALLENGE</span><span>{completed ? "ARCHIVE UPDATED" : `LEVEL ${level.number} OF 10 · THE CELESTIAL CITIES`}</span></footer>
     </main>
   );
