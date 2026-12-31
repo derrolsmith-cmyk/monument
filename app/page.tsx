@@ -3,7 +3,7 @@
 import { useState } from "react";
 import MonumentScene from "./MonumentScene";
 
-const APP_VERSION = "v0.6.1";
+const APP_VERSION = "v0.6.2";
 
 type Piece = { name: string; glyph: string; className: string; stability: number; harmony: number; tag: string };
 type Level = { number: number; name: string; subtitle: string; objective: string; height: number; stability: number; harmony: number; reward: number; sky: string; hint: string; starter: number[] };
