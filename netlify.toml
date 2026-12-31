@@ -2,7 +2,7 @@
 
 [build]
   command = "npm run build:netlify"
-  publish = ".output/public"
+  publish = "dist"
 
 [build.environment]
   NETLIFY_NEXT_PLUGIN_SKIP = "true"
