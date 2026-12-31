@@ -21,8 +21,6 @@ test("server-renders the Monument build screen", async () => {
   const html = await response.text();
   assert.match(html, /<title>Monument — Build Beyond the Clouds<\/title>/i);
   assert.match(html, /MONUMENT/);
-  assert.match(html, /LEVEL 01 \/ 10/);
-  assert.match(html, /First Light/);
-  assert.match(html, /PLACE PIECE/);
-  assert.match(html, /STABILITY/);
+  assert.match(html, /BUILD/);
+  assert.match(html, /View the skyline/);
 });

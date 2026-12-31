@@ -14,22 +14,23 @@ const pieces: Piece[] = [
 ];
 
 const levels: Level[] = [
-  { number: 1, name: "First Light", subtitle: "A foundation in the clouds", objective: "Raise a balanced foundation", height: 5, stability: 74, harmony: 68, reward: 120, sky: "dawn", hint: "Start with an Arch. Wide foundations resist the first wind.", starter: [0, 2] },
-  { number: 2, name: "Cloud Gate", subtitle: "Open the way upward", objective: "Create a graceful gateway", height: 6, stability: 76, harmony: 73, reward: 160, sky: "pearl", hint: "Pair a Bridge with an Arch to keep the silhouette calm.", starter: [0, 2, 0] },
-  { number: 3, name: "Sunken Star", subtitle: "A city remembers", objective: "Balance light and stone", height: 6, stability: 78, harmony: 76, reward: 190, sky: "rose", hint: "One Spire is enough. Let the lower levels carry the weight.", starter: [0, 0, 2] },
-  { number: 4, name: "The Crossing", subtitle: "Two horizons, one path", objective: "Connect the distant towers", height: 7, stability: 79, harmony: 80, reward: 230, sky: "violet", hint: "Bridges earn harmony without sacrificing too much stability.", starter: [0, 2, 0] },
-  { number: 5, name: "Golden Hour", subtitle: "Hold the last warmth", objective: "Reach the amber horizon", height: 7, stability: 82, harmony: 82, reward: 280, sky: "amber", hint: "Dome pieces make elegant crowns, but use a firm base first.", starter: [0, 0, 2] },
-  { number: 6, name: "Moonwell", subtitle: "Build for the quiet sky", objective: "Make a monument that glows", height: 8, stability: 83, harmony: 84, reward: 340, sky: "moon", hint: "A Beacon adds the most harmony. Place it near the summit.", starter: [0, 2, 0] },
-  { number: 7, name: "Windward", subtitle: "The storm is listening", objective: "Stand through the crosswind", height: 8, stability: 87, harmony: 82, reward: 400, sky: "storm", hint: "Stability is the priority. Alternate Arch and Bridge.", starter: [0, 0, 2] },
-  { number: 8, name: "Hanging Gardens", subtitle: "Give the skyline a pulse", objective: "Invite life above the clouds", height: 9, stability: 86, harmony: 87, reward: 470, sky: "garden", hint: "A rhythmic mix of forms scores better than repeating one piece.", starter: [0, 2, 0] },
-  { number: 9, name: "Celestial Court", subtitle: "A capital for the stars", objective: "Build with royal proportion", height: 9, stability: 89, harmony: 90, reward: 560, sky: "royal", hint: "Keep the final three levels varied for a regal profile.", starter: [0, 0, 2] },
-  { number: 10, name: "Skyline Eternal", subtitle: "The summit awaits", objective: "Complete the impossible skyline", height: 10, stability: 92, harmony: 94, reward: 800, sky: "summit", hint: "Everything you learned belongs in this final silhouette.", starter: [0, 2, 0] },
+  { number: 1, name: "First Light", subtitle: "A foundation in the clouds", objective: "Raise a balanced foundation", height: 5, stability: 74, harmony: 68, reward: 120, sky: "dawn", hint: "Start with an Arch. Wide foundations resist the first wind.", starter: [] },
+  { number: 2, name: "Cloud Gate", subtitle: "Open the way upward", objective: "Create a graceful gateway", height: 6, stability: 76, harmony: 73, reward: 160, sky: "pearl", hint: "Pair a Bridge with an Arch to keep the silhouette calm.", starter: [] },
+  { number: 3, name: "Sunken Star", subtitle: "A city remembers", objective: "Balance light and stone", height: 6, stability: 78, harmony: 76, reward: 190, sky: "rose", hint: "One Spire is enough. Let the lower levels carry the weight.", starter: [] },
+  { number: 4, name: "The Crossing", subtitle: "Two horizons, one path", objective: "Connect the distant towers", height: 7, stability: 79, harmony: 80, reward: 230, sky: "violet", hint: "Bridges earn harmony without sacrificing too much stability.", starter: [] },
+  { number: 5, name: "Golden Hour", subtitle: "Hold the last warmth", objective: "Reach the amber horizon", height: 7, stability: 82, harmony: 82, reward: 280, sky: "amber", hint: "Dome pieces make elegant crowns, but use a firm base first.", starter: [] },
+  { number: 6, name: "Moonwell", subtitle: "Build for the quiet sky", objective: "Make a monument that glows", height: 8, stability: 83, harmony: 84, reward: 340, sky: "moon", hint: "A Beacon adds the most harmony. Place it near the summit.", starter: [] },
+  { number: 7, name: "Windward", subtitle: "The storm is listening", objective: "Stand through the crosswind", height: 8, stability: 87, harmony: 82, reward: 400, sky: "storm", hint: "Stability is the priority. Alternate Arch and Bridge.", starter: [] },
+  { number: 8, name: "Hanging Gardens", subtitle: "Give the skyline a pulse", objective: "Invite life above the clouds", height: 9, stability: 86, harmony: 87, reward: 470, sky: "garden", hint: "A rhythmic mix of forms scores better than repeating one piece.", starter: [] },
+  { number: 9, name: "Celestial Court", subtitle: "A capital for the stars", objective: "Build with royal proportion", height: 9, stability: 89, harmony: 90, reward: 560, sky: "royal", hint: "Keep the final three levels varied for a regal profile.", starter: [] },
+  { number: 10, name: "Skyline Eternal", subtitle: "The summit awaits", objective: "Complete the impossible skyline", height: 10, stability: 92, harmony: 94, reward: 800, sky: "summit", hint: "Everything you learned belongs in this final silhouette.", starter: [] },
 ];
 
 export default function Home() {
+  const [view, setView] = useState<"title" | "build" | "leaderboard">("title");
   const [levelIndex, setLevelIndex] = useState(0);
   const [selected, setSelected] = useState(0);
-  const [placed, setPlaced] = useState<number[]>(levels[0].starter);
+  const [placed, setPlaced] = useState<number[]>([]);
   const [unlocked, setUnlocked] = useState(1);
   const [message, setMessage] = useState("Choose a piece to continue the ascent.");
   const [completed, setCompleted] = useState(false);
@@ -46,6 +47,7 @@ export default function Home() {
 
   function selectLevel(index: number) {
     if (index >= unlocked) return;
+    setView("build");
     setLevelIndex(index); setPlaced(levels[index].starter); setSelected(0); setCompleted(false); setRotation(0);
     setMessage(`Level ${index + 1} ready. ${levels[index].hint}`);
   }
@@ -61,18 +63,21 @@ export default function Home() {
     else setMessage(`${activePiece.name} placed. ${level.height - nextHeight} tiers remain before the summit.`);
   }
 
-  function reset() { setPlaced(level.starter); setCompleted(false); setRotation(0); setMessage(`The ${level.name} foundation is ready. Build with intention.`); }
+  function reset() { setPlaced([]); setCompleted(false); setRotation(0); setMessage(`The ${level.name} platform is empty. Choose your first form.`); }
   function rotate(delta: number) { setRotation((current) => Math.max(-30, Math.min(30, current + delta))); setMessage(delta > 0 ? "Platform rotated east. Find the cleanest skyline." : "Platform rotated west. A new silhouette emerges."); }
+
+  if (view === "title") return <TitleScreen onStart={() => setView("build")} onLeaderboard={() => setView("leaderboard")} />;
+  if (view === "leaderboard") return <LeaderboardScreen onBack={() => setView("title")} />;
 
   return (
     <main className={`game-shell sky-${level.sky}`}>
       <div className="starfield" aria-hidden="true" /><div className="aurora aurora-one" /><div className="aurora aurora-two" />
-      <header className="topbar"><div className="brand"><span className="brand-mark">✦</span><span>MONUMENT</span></div><div className="season">SKYLINE TRIAL <span>·</span> SEASON ONE</div><button className="ghost-button" onClick={reset}>Reset build</button></header>
+      <header className="topbar"><button className="brand brand-button" onClick={() => setView("title")}><span className="brand-mark">✦</span><span>MONUMENT</span></button><div className="season">SKYLINE TRIAL <span>·</span> SEASON ONE</div><div className="header-actions"><button className="ghost-button" onClick={() => setView("leaderboard")}>Skyline</button><button className="ghost-button" onClick={reset}>Reset build</button></div></header>
       <section className="level-rail" aria-label="Monument levels">{levels.map((item, index) => <button key={item.number} className={`level-node ${index === levelIndex ? "active" : ""} ${index < unlocked ? "unlocked" : "locked"}`} onClick={() => selectLevel(index)} disabled={index >= unlocked} aria-label={`Level ${item.number}: ${item.name}`}><span>{index < unlocked && index < levelIndex ? "✓" : item.number}</span><small>{item.name}</small></button>)}</section>
 
       <section className="game-grid">
         <aside className="challenge-panel glass-panel"><div className="eyebrow">LEVEL {String(level.number).padStart(2, "0")} / 10</div><h1>{level.name}<br /><em>{level.subtitle}</em></h1><p className="challenge-copy">{level.objective}. Build a monument that holds its balance above the clouds. Beauty is rewarded, but only structure survives the wind.</p><div className="challenge-rule"><span>OBJECTIVE</span><strong>Reach height {level.height}</strong></div><div className="challenge-rule"><span>REQUIREMENT</span><strong>{level.stability} stability · {level.harmony} harmony</strong></div><div className="score-card"><div><span>TRIAL SCORE</span><strong>{score.toLocaleString()}</strong></div><div><span>REWARD</span><strong>+{level.reward}</strong></div></div><div className="tip"><span className="tip-icon">◈</span><p><strong>Builder&apos;s note</strong>{level.hint}</p></div></aside>
-        <section className="build-stage"><div className="stage-label"><span>BUILD PLATFORM 0{level.number}</span><span>{completed ? "TRIAL COMPLETE" : "LIVE SKYLINE"}</span></div><div className="world"><div className="moon" /><div className="constellation" aria-hidden="true"><i /><i /><i /><i /><i /></div><div className="distant-city"><i /><i /><i /><i /><i /><i /></div><div className="cloud cloud-a" /><div className="cloud cloud-b" /><div className="tower-wrap" style={{ transform: `translateX(-50%) rotate(${rotation / 16}deg)` }}><div className="tower-glow" /><div className="tower"><div className="tower-cap" />{tower.map((pieceIndex, index) => <div key={`${pieceIndex}-${index}`} className={`tower-piece ${pieces[pieceIndex].className} tower-piece-${index}`} style={{ animationDelay: `${index * 55}ms` }}><span>{pieces[pieceIndex].glyph}</span><i /><i /></div>)}<div className="foundation"><span>✦</span></div></div><div className="platform"><span /><span /><span /></div></div>{completed && <div className="completion-ribbon"><span>✦</span> SKYLINE ARCHIVED <span>✦</span></div>}</div><div className="stage-footer"><span>{message}</span><span className="rotate-tools"><button onClick={() => rotate(-8)} aria-label="Rotate platform left">↶</button> Rotate platform <button onClick={() => rotate(8)} aria-label="Rotate platform right">↷</button></span></div></section>
+        <section className="build-stage"><div className="stage-label"><span>BUILD PLATFORM 0{level.number}</span><span>{completed ? "TRIAL COMPLETE" : "LIVE SKYLINE"}</span></div><div className="world"><div className="moon" /><div className="constellation" aria-hidden="true"><i /><i /><i /><i /><i /></div><div className="distant-city"><i /><i /><i /><i /><i /><i /></div><div className="cloud cloud-a" /><div className="cloud cloud-b" />{!placed.length && <div className="empty-platform-note"><span>✦</span><strong>YOUR PLATFORM AWAITS</strong><small>Choose a form below to begin</small></div>}<div className="placement-preview" aria-hidden="true"><span>{activePiece.glyph}</span><small>NEXT TIER</small></div><div className="tower-wrap" style={{ transform: `translateX(-50%) rotate(${rotation / 16}deg)` }}><div className="tower-glow" /><div className="tower"><div className="tower-cap" />{tower.map((pieceIndex, index) => <div key={`${pieceIndex}-${index}`} className={`tower-piece ${pieces[pieceIndex].className} tower-piece-${index}`} style={{ animationDelay: `${index * 55}ms` }}><span>{pieces[pieceIndex].glyph}</span><i /><i /></div>)}<div className="foundation"><span>✦</span></div></div><div className="platform"><span /><span /><span /></div></div>{completed && <div className="completion-ribbon"><span>✦</span> SKYLINE ARCHIVED <span>✦</span></div>}</div><div className="stage-footer"><span>{message}</span><span className="rotate-tools"><button onClick={() => rotate(-8)} aria-label="Rotate platform left">↶</button> Rotate platform <button onClick={() => rotate(8)} aria-label="Rotate platform right">↷</button></span></div></section>
         <aside className="stats-panel glass-panel"><div className="eyebrow">MONUMENT HEALTH</div><Stat icon="♎" label="STABILITY" value={stability} target={level.stability} tone="blue" /><Stat icon="❋" label="HARMONY" value={harmony} target={level.harmony} tone="gold" /><div className="progress-block"><div><span>ASCENT PROGRESS</span><strong>{progress}%</strong></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{height} of {level.height} tiers</small></div><div className="divider" /><div className="eyebrow">BUILD MATERIALS</div><div className="materials"><span><b className="material-dot stone" />Marble <strong>{18 - placed.length}</strong></span><span><b className="material-dot light" />Starlight <strong>{String(6 + levelIndex).padStart(2, "0")}</strong></span><span><b className="material-dot moss" />Verdant <strong>{9 + Math.floor(levelIndex / 2)}</strong></span></div><div className="wind-readout"><span>WIND PRESSURE</span><strong>{levelIndex > 5 ? "RISING" : "LOW"} <i>↘</i></strong></div></aside>
       </section>
 
@@ -80,6 +85,15 @@ export default function Home() {
       <footer className="footer"><span>MONUMENT / A BUILDING CHALLENGE</span><span>{completed ? "ARCHIVE UPDATED" : `LEVEL ${level.number} OF 10 · THE CELESTIAL CITIES`}</span></footer>
     </main>
   );
+}
+
+function TitleScreen({ onStart, onLeaderboard }: { onStart: () => void; onLeaderboard: () => void }) {
+  return <main className="title-screen"><div className="starfield" aria-hidden="true" /><div className="title-planet" /><div className="title-city"><i /><i /><i /><i /><i /></div><div className="title-cloud cloud-a" /><div className="title-cloud cloud-b" /><div className="title-content"><div className="title-kicker">A BUILDING CHALLENGE ABOVE THE CLOUDS</div><div className="title-mark">✦</div><h1>MONUMENT</h1><div className="title-rule"><span /><b>◇</b><span /></div><p>Shape a skyline worthy of the stars.</p><div className="title-actions"><button className="primary-button" onClick={onStart}>BUILD <span>›</span></button><button className="title-link" onClick={onLeaderboard}>View the skyline <span>↗</span></button></div></div><div className="title-footer"><span>SEASON ONE / THE CELESTIAL CITIES</span><span>10 TRIALS · 1 SKYLINE</span></div></main>;
+}
+
+function LeaderboardScreen({ onBack }: { onBack: () => void }) {
+  const rows = [{ rank: 1, name: "Aster Vale", score: "1,248", harmony: "968", stability: "946" }, { rank: 2, name: "Mira Sol", score: "1,201", harmony: "932", stability: "945" }, { rank: 3, name: "Orin Glass", score: "1,176", harmony: "928", stability: "938" }];
+  return <main className="leaderboard-screen"><div className="starfield" aria-hidden="true" /><header className="topbar"><button className="brand brand-button" onClick={onBack}><span className="brand-mark">✦</span><span>MONUMENT</span></button><button className="ghost-button" onClick={onBack}>Back to title</button></header><section className="leaderboard-wrap"><div className="eyebrow">THE CELESTIAL CITIES</div><h1>SKYLINE</h1><div className="title-rule"><span /><b>◇</b><span /></div><p>Architects who have carried their monuments beyond the clouds.</p><div className="leaderboard-card">{rows.map((row, index) => <div className={`leader-row ${index === 0 ? "leader-row-top" : ""}`} key={row.rank}><strong>{row.rank}</strong><span className="avatar">◯</span><span className="mini-tower">♜</span><span className="leader-name">{row.name}</span><b>{row.score}</b><b>{row.harmony}</b><b>{row.stability}</b></div>)}</div><button className="primary-button" onClick={onBack}>RETURN TO TITLE <span>›</span></button></section></main>;
 }
 
 function Stat({ icon, label, value, target, tone }: { icon: string; label: string; value: number; target: number; tone: string }) { return <div className="stat"><div className="stat-top"><span className={`stat-icon ${tone}`}>{icon}</span><span>{label}</span><strong>{value}</strong></div><div className="meter"><i className={tone} style={{ width: `${value}%` }} /><b style={{ left: `${target}%` }} /></div><small className="target-label">target {target}</small></div>; }
