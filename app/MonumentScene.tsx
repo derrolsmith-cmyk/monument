@@ -9,7 +9,7 @@ type Shape = { vertices: number[]; normals: number[]; color: Vec; model: number[
 const pieceColors: Vec[] = [[0.72, 0.84, 0.86], [0.35, 0.72, 0.9], [0.62, 0.82, 0.79], [0.88, 0.77, 0.49], [0.95, 0.79, 0.34]];
 
 function identity() { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
-function multiply(a: number[], b: number[]) { const out = new Array(16).fill(0); for (let row = 0; row < 4; row += 1) for (let col = 0; col < 4; col += 1) for (let k = 0; k < 4; k += 1) out[row * 4 + col] += a[row * 4 + k] * b[k * 4 + col]; return out; }
+function multiply(a: number[], b: number[]) { const out = new Array(16).fill(0); for (let col = 0; col < 4; col += 1) for (let row = 0; row < 4; row += 1) for (let k = 0; k < 4; k += 1) out[col * 4 + row] += a[k * 4 + row] * b[col * 4 + k]; return out; }
 function rotateY(angle: number) { const m = identity(); m[0] = Math.cos(angle); m[2] = -Math.sin(angle); m[8] = Math.sin(angle); m[10] = Math.cos(angle); return m; }
 function perspective(fov: number, aspect: number, near: number, far: number) { const f = 1 / Math.tan(fov / 2); const nf = 1 / (near - far); return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]; }
 function lookAt(eye: Vec, target: Vec) { const z = normalize([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]); const x = normalize(cross([0, 1, 0], z)); const y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]; }
